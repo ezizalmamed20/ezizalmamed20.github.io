@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Prototype · sign in</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0B0D10; color: #EEF0F3; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+  form { width: 100%; max-width: 360px; background: #14171C; border: 1px solid #262B33; border-radius: 20px; padding: 28px 24px; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  p { margin: 0 0 18px; color: #A3AAB5; font-size: 14px; }
+  input { width: 100%; box-sizing: border-box; height: 48px; border-radius: 12px; border: 1px solid #333A45; background: #0F1216; color: #EEF0F3; font-size: 16px; padding: 0 14px; outline: none; }
+  input:focus { border-color: #B9C0CA; }
+  button { margin-top: 12px; width: 100%; height: 48px; border: 0; border-radius: 12px; font-size: 16px; font-weight: 700; color: #0B0D10; cursor: pointer; background: linear-gradient(180deg, #FDFEFF 0%, #DDE2E9 30%, #B4BCC7 60%, #DDE2E9 100%); }
+  button[disabled] { opacity: .6; cursor: default; }
+  .err { color: #FF6B7A; font-size: 14px; min-height: 20px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <form id="f" autocomplete="off">
+    <h1>Prototype</h1>
+    <p>Enter the password you received with the link.</p>
+    <input id="pw" type="password" aria-label="Password" autofocus required>
+    <button id="b" type="submit">Open</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+</div>
+<script>
+(() => {
+  const CFG = {"salt":"fGWiH8n6TF4dLP93H7bxkA==","iter":600000,"check":"XBXW7P6vvLSSEIdFLIMKYcM6LlpegBCrayp+8YBa"};
+  const err = document.getElementById("err"), b = document.getElementById("b");
+  const db = () => new Promise((ok, no) => { const r = indexedDB.open("pm-gate", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const put = async (k) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction("k", "readwrite"); t.objectStore("k").put(k, "key"); t.oncomplete = ok; t.onerror = () => no(t.error); }); };
+  const has = async () => { const d = await db(); return new Promise((ok) => { const q = d.transaction("k").objectStore("k").get("key"); q.onsuccess = () => ok(!!q.result); q.onerror = () => ok(false); }); };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  if (!("serviceWorker" in navigator) || !window.crypto || !crypto.subtle) { err.textContent = "This browser cannot open the prototype. Please use a current Chrome, Safari, Edge or Firefox."; b.disabled = true; return; }
+  const reg = navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  const go = async () => {
+    await navigator.serviceWorker.ready;
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage("key");
+    if (!navigator.serviceWorker.controller) await new Promise((ok) => { navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }); setTimeout(ok, 3000); });
+    location.reload();
+  };
+  // ключ уже есть, а страница ещё не под обработчиком (первая загрузка вкладки) — перезагрузить один раз
+  has().then((k) => { if (k && !sessionStorage.getItem("pm-gate-once")) { sessionStorage.setItem("pm-gate-once", "1"); go(); } }).catch(() => {});
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault(); err.textContent = ""; b.disabled = true;
+    try {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(document.getElementById("pw").value), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: unb64(CFG.salt), iterations: CFG.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      const chk = unb64(CFG.check);
+      await crypto.subtle.decrypt({ name: "AES-GCM", iv: chk.slice(0, 12) }, key, chk.slice(12));
+      await put(key); await reg; sessionStorage.removeItem("pm-gate-once"); await go();
+    } catch { err.textContent = "Wrong password."; b.disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>
