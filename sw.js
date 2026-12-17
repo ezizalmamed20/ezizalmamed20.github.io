@@ -3,7 +3,7 @@
 // и хранится в IndexedDB этого браузера; этот обработчик перехватывает запросы сайта и отдаёт расшифрованное.
 // Чужие пути того же домена (другие проекты GitHub Pages) не трогаем: только верхние папки сайта из TOP.
 const TOP = new Set(["404","404.html","__next.__PAGE__.txt","__next._tree.txt","_next","_not-found","contracts","crypto","favicon.ico","help","how-it-works","index.html","index.txt","ipo","logos","partners","rates","ru","rules","stocks","where-to-trade"]);
-const SALT = "bf81cb15111889b215409a2d69ff4360";
+const SALT = "7f424f054a7e47db99865e5d37394cc4";
 const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", svg: "image/svg+xml", txt: "text/plain; charset=utf-8", json: "application/json", ico: "image/x-icon", png: "image/png", woff2: "font/woff2", woff: "font/woff", webp: "image/webp", jpg: "image/jpeg" };
 
 const db = () => new Promise((ok, no) => { const r = indexedDB.open("pm-gate", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
