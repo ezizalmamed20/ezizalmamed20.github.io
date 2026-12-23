@@ -31,7 +31,7 @@
 </div>
 <script>
 (() => {
-  const CFG = {"salt":"dokg4mfdCtdTAPspmy8tSA==","iter":600000,"check":"UtY8lolVcB2mMREeHKk1Fk4fQI7UK31jM58i32Yd"};
+  const CFG = {"salt":"QLI1BldkHN+/zuRRz2q90g==","iter":600000,"check":"5Y/oYZvFLDbaq/wghSQD7QcLKfsVf5jYak9ENK/t"};
   const err = document.getElementById("err"), b = document.getElementById("b");
   const db = () => new Promise((ok, no) => { const r = indexedDB.open("pm-gate", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const put = async (k) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction("k", "readwrite"); t.objectStore("k").put(k, "key"); t.oncomplete = ok; t.onerror = () => no(t.error); }); };
